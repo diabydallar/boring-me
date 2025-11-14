@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BORING ME</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand">BORING ME</h1>
+    <nav>
+      <button id="signupBtn">Sign In / Register</button>
+      <button id="recordsBtn">My Records</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h2>Beat boredom with a tiny mission</h2>
+      <p>Pick a category, complete one fun task, snap or screenshot your result, and save it to your record.</p>
+      <div class="category-grid" id="categoryGrid"></div>
+    </section>
+
+    <section id="taskArea" class="task-area hidden">
+      <button id="backToCategories">← Back</button>
+      <h3 id="segmentTitle"></h3>
+      <p id="segmentPrompt"></p>
+      <ul id="taskList"></ul>
+    </section>
+
+    <section id="taskPlay" class="task-play hidden">
+      <h4 id="taskTitle"></h4>
+      <p>When you finish, upload a photo or take a screenshot and Save to record.</p>
+      <input type="file" id="taskCapture" accept="image/*" />
+      <div class="play-actions">
+        <button id="saveRecord">Save to Record</button>
+      </div>
+    </section>
+
+    <section id="recordsArea" class="records hidden">
+      <h3>Your Completed Tasks</h3>
+      <div id="recordsList">No records yet.</div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-inner">
+      <h3 id="modalTitle">Sign In</h3>
+      <label>Email<input id="email" type="email" /></label>
+      <label>Display name<input id="displayName" /></label>
+      <div class="modal-actions">
+        <button id="modalSave">Continue</button>
+        <button id="modalClose">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

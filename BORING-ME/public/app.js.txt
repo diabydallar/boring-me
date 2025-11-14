@@ -1,0 +1,198 @@
+/* BORING ME - frontend logic (vanilla JS) */
+const segments = {
+  "A": {
+    "title": "Get creative and learn something new",
+    "prompt": "Start a small creative project",
+    "tasks": [
+      "Try a one-hour DIY mini project",
+      "Paint a quick canvas or sketch",
+      "Write a short 200-word story",
+      "Cook a new recipe and plate it nicely"
+    ]
+  },
+  "B": {
+    "title": "Learn a new skill",
+    "prompt": "Pick a micro-skill to start now",
+    "tasks": [
+      "Watch a 20-minute online class lesson",
+      "Learn 10 new words in a foreign language",
+      "Practice 15 minutes on a musical instrument",
+      "Learn rules and play a quick round of a card game"
+    ]
+  },
+  "C": {
+    "title": "Engage your mind",
+    "prompt": "Stimulate your brain with a challenge",
+    "tasks": [
+      "Solve a logic puzzle",
+      "Play a focused 20-minute video game",
+      "Ask or answer a thoughtful question on a forum"
+    ]
+  },
+  "D": {
+    "title": "Be active",
+    "prompt": "Move your body",
+    "tasks": [
+      "Take a 20-minute walk solo or with a friend",
+      "Go for a short swim",
+      "Try a 15-minute yoga routine"
+    ]
+  },
+  "E": {
+    "title": "Get outdoors",
+    "prompt": "Reconnect with nature",
+    "tasks": [
+      "Spend 30 minutes in a natural spot",
+      "Do a small gardening task",
+      "Go for a short hike"
+    ]
+  },
+  "F": {
+    "title": "Clean and organize",
+    "prompt": "Tidy a small area",
+    "tasks": [
+      "Declutter one shelf or closet",
+      "Deep clean your desk or room"
+    ]
+  },
+  "G": {
+    "title": "Connect with others",
+    "prompt": "Reach out and chat",
+    "tasks": [
+      "Call or text a friend for a catch-up",
+      "Make simple plans to meet someone",
+      "Visit a local coffee shop and say hello to someone",
+      "Talk to a neighbor briefly"
+    ]
+  },
+  "H": {
+    "title": "Hobbies with others and reflection",
+    "prompt": "Share a hobby or embrace quiet",
+    "tasks": [
+      "Play a quick game with loved ones",
+      "Sit quietly for 10–15 minutes and reflect on interests",
+      "Plan one small future goal or trip"
+    ]
+  }
+};
+let currentUser = null;
+const api = {
+  post: (path, body) => fetch(path, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json()),
+  get: (path) => fetch(path).then(r=>r.json())
+};
+
+// DOM refs
+const categoryGrid = document.getElementById('categoryGrid');
+const taskArea = document.getElementById('taskArea');
+const taskList = document.getElementById('taskList');
+const segmentTitle = document.getElementById('segmentTitle');
+const segmentPrompt = document.getElementById('segmentPrompt');
+const taskPlay = document.getElementById('taskPlay');
+const taskTitle = document.getElementById('taskTitle');
+const taskCapture = document.getElementById('taskCapture');
+const saveRecordBtn = document.getElementById('saveRecord');
+const modal = document.getElementById('modal');
+const signupBtn = document.getElementById('signupBtn');
+const modalSave = document.getElementById('modalSave');
+const modalClose = document.getElementById('modalClose');
+const emailInput = document.getElementById('email');
+const displayInput = document.getElementById('displayName');
+const recordsBtn = document.getElementById('recordsBtn');
+const recordsArea = document.getElementById('recordsArea');
+const recordsList = document.getElementById('recordsList');
+const backBtn = document.getElementById('backToCategories');
+
+function renderCategories(){
+  categoryGrid.innerHTML = '';
+  Object.keys(segments).forEach(key=>{
+    const s = segments[key];
+    const div = document.createElement('div');
+    div.className = 'category-card';
+    div.innerHTML = `<h4>${s.title}</h4><p style='color:var(--muted)'>${s.prompt}</p>`;
+    div.addEventListener('click',()=>openSegment(key));
+    categoryGrid.appendChild(div);
+  });
+}
+
+let activeSegment = null;
+let activeTask = null;
+
+function openSegment(key){
+  activeSegment = key;
+  const s = segments[key];
+  segmentTitle.textContent = s.title;
+  segmentPrompt.textContent = s.prompt;
+  taskList.innerHTML = '';
+  s.tasks.forEach((t, i)=>{
+    const li = document.createElement('li');
+    li.className = 'task-list-item';
+    li.textContent = t;
+    li.addEventListener('click',()=>startTask(t));
+    taskList.appendChild(li);
+  });
+  taskArea.classList.remove('hidden');
+  taskPlay.classList.add('hidden');
+  recordsArea.classList.add('hidden');
+}
+
+function startTask(task){
+  if(!currentUser){ showModal(); return; }
+  activeTask = task;
+  taskTitle.textContent = task;
+  taskArea.classList.add('hidden');
+  taskPlay.classList.remove('hidden');
+  recordsArea.classList.add('hidden');
+}
+
+saveRecordBtn.addEventListener('click', async ()=>{
+  if(!taskCapture.files[0]){ alert('Please choose an image file (photo or screenshot).'); return; }
+  const file = taskCapture.files[0];
+  const reader = new FileReader();
+  reader.onload = async ()=>{
+    const payload = { userEmail: currentUser.email, title: activeTask, segment: activeSegment, imageBase64: reader.result };
+    const res = await api.post('/api/save-record', payload);
+    if(res.success){ alert('Saved! Check My Records.'); taskPlay.classList.add('hidden'); loadRecords(); }
+    else alert('Save failed.');
+  };
+  reader.readAsDataURL(file);
+});
+
+// Modal / auth
+signupBtn.addEventListener('click', showModal);
+modalClose.addEventListener('click', ()=>modal.classList.add('hidden'));
+modalSave.addEventListener('click', async ()=>{
+  const email = emailInput.value.trim();
+  const name = displayInput.value.trim() || (email.indexOf('@')>-1 ? email.split('@')[0] : email);
+  if(!email){ alert('Provide an email to continue'); return; }
+  const res = await api.post('/api/signin', {email, name});
+  if(res.success){ currentUser = res.user; modal.classList.add('hidden'); alert('Welcome ' + currentUser.name); }
+  else alert('Sign in failed');
+});
+function showModal(){ modal.classList.remove('hidden'); }
+
+recordsBtn.addEventListener('click', ()=>{ loadRecords(); });
+backBtn.addEventListener('click', ()=>{ taskArea.classList.add('hidden'); taskPlay.classList.add('hidden'); renderCategories(); });
+
+async function loadRecords(){
+  if(!currentUser){ showModal(); return; }
+  const res = await api.get('/api/records?email=' + encodeURIComponent(currentUser.email));
+  recordsList.innerHTML = '';
+  if(res.records && res.records.length){
+    res.records.forEach(r=>{
+      const d = document.createElement('div'); d.className='record-card';
+      d.innerHTML = `<strong>${r.title}</strong><div style='font-size:12px;color:#666'>${r.segment} • ${new Date(r.createdAt).toLocaleString()}</div><img src="${r.imageBase64}" alt="record"/>`;
+      recordsList.appendChild(d);
+    });
+  } else { recordsList.textContent = 'No records yet.'; }
+  recordsArea.classList.remove('hidden');
+  taskArea.classList.add('hidden');
+  taskPlay.classList.add('hidden');
+}
+
+// Initialize
+renderCategories();
+
+// Small bootstrapping: restore session if cookie set
+(async function tryRestore(){
+  try{ const res = await api.get('/api/whoami'); if(res.user){ currentUser = res.user; } }catch(e){}
+})();
